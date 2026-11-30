@@ -1,0 +1,29 @@
+name: Build APK
+on: workflow_dispatch
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: unzip -q door_app.zip
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - name: Create Android scaffold
+        working-directory: door_app
+        run: flutter create . --project-name door_app --platforms=android
+      - name: Patch Android config
+        working-directory: door_app
+        run: python3 scripts/patch_android.py
+      - working-directory: door_app
+        run: flutter pub get
+      - working-directory: door_app
+        run: flutter build apk --release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: door-app-apk
+          path: door_app/build/app/outputs/flutter-apk/app-release.apk
